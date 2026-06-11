@@ -1,0 +1,37 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO_NAME}/${_IMAGE_NAME}:${SHORT_SHA}
+      - .
+
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO_NAME}/${_IMAGE_NAME}:${SHORT_SHA}
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE_NAME}
+      - --region=${_REGION}
+      - --platform=managed
+      - --allow-unauthenticated
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO_NAME}/${_IMAGE_NAME}:${SHORT_SHA}
+      - --add-cloudsql-instances=${_CLOUDSQL_INSTANCE}
+      - --set-env-vars=DATABASE_URL=${_DATABASE_URL},GEMINI_MODEL=${_GEMINI_MODEL}
+      - --set-secrets=GEMINI_API_KEY=GEMINI_API_KEY:latest
+      - --max-instances=10
+      - --min-instances=0
+
+substitutions:
+  _REGION: us-central1
+  _REPO_NAME: ironlog-repo
+  _IMAGE_NAME: ironlog-api
+  _SERVICE_NAME: ironlog-api
+  _CLOUDSQL_INSTANCE: project:region:instance
+  _DATABASE_URL: postgresql+psycopg://appuser:changeme@/workouts?host=/cloudsql/project:region:instance
+  _GEMINI_MODEL: gemini-2.0-flash

@@ -1,3 +1,9 @@
 fastapi
-uvicorn
+uvicorn[standard]
 pydantic
+sqlalchemy
+psycopg[binary]
+jinja2
+requests
+python-multipart
+httpx
